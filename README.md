@@ -1,225 +1,145 @@
 # mysh
-> Eine Unix-Shell in C++ — gebaut um zu verstehen, was wirklich passiert wenn man Enter drückt.
 
-![Demo](assets/mysh_aufnahme.gif)
+**Eine Unix-Shell in C++ — gebaut, um zu verstehen, was bei Enter passiert.**
 
----
+Pipes und Umleitungen, ein Git-Prompt und eine History zum Durchsuchen.
 
-## Features
+![C++23](https://img.shields.io/badge/C%2B%2B-23-8fd0ff)
+![macOS / Linux](https://img.shields.io/badge/platform-macOS%20%2F%20Linux-0c0f14)
+[![MIT License](https://img.shields.io/badge/license-MIT-0c0f14)](LICENSE)
 
-### Prompt
-- **Powerline-Style** — zeigt Verzeichnis, Git Branch, Git Status (`✓`/`✗`) und Uhrzeit
-- **Vollständig konfigurierbar** — alle Farben über `~/.myshrc` anpassbar
-- **Startup Animation** — Logo beim Start (instant, typewriter oder fade-in)
+[Installation](#installation) · [Funktionen](#funktionen) · [Konfiguration](#konfiguration) · [Performance](#performance) · [Tests](#tests)
 
-### Befehle
-- **Farbiges `ls`** — Dateien nach Typ eingefärbt (C++, JS/TS, HTML, CSS, JSON, Java, Python, ...)
-- **`echo`** — mit Variablen-Support (`$HOME`, `$PATH`, ...)
-- **`export`** — Umgebungsvariablen setzen
-- **`alias`** — Abkürzungen definieren, werden in `~/.myshrc` gespeichert
-- **`history`** — alte Befehle per fzf auswählen und direkt ausführen (gespeichert in `~/.mysh_history`)
-- **`config`** — öffnet `~/.myshrc` direkt in nvim
-- **`sf [filter]`** — Datei fuzzy suchen und in `$EDITOR` öffnen
-- **`sd [filter]`** — Ordner fuzzy suchen und direkt navigieren
+![mysh im Terminal: `ls` wird aus der fzf-History ausgewählt und erneut ausgeführt](assets/mysh_16_9.gif)
 
-### Shell-Funktionen
-- Pipes `|`, Sequenz `;`, bedingte Ausführung `&&` / `||`
-- I/O Umleitung `>`, `>>`, `<`
-- Tilde-Expansion, persistente Command History (`!n` führt Eintrag n aus), Tab Autocomplete
-- Quoted Arguments, Ctrl+C
+*In der Aufnahme wähle ich `ls` aus der History und führe den Befehl nochmal aus.*
 
----
+## Warum mysh
+
+Ich wollte wissen, was zwischen Enter und Ausgabe passiert, und habe dafür mysh gebaut. Die Shell zerlegt Befehle, startet Prozesse und verbindet sie über Pipes. Sie soll Bash nicht ersetzen, sondern zeigen, wie diese Teile zusammenspielen.
+
+## Funktionen
+
+- **Prompt:** Verzeichnis, Git-Branch, Git-Status und Uhrzeit. Farben und Startanimation lassen sich in `~/.myshrc` einstellen.
+- **Befehle kombinieren:** Pipes (`|`), Sequenzen (`;`), Bedingungen (`&&`, `||`) und Umleitungen (`>`, `>>`, `<`, `2>`). Quotes, `~` und Variablen wie `$HOME` werden ebenfalls verarbeitet.
+- **Befehle:** eigenes farbiges `ls`, `echo`, `export`, Aliases, `cd` und Hintergrundjobs.
+- **History:** wird in `~/.mysh_history` gespeichert. `history` öffnet fzf; die Auswahl wird direkt ausgeführt. `!n` startet einen Eintrag über seine Nummer.
+- **Dateien finden:** `sf [filter]` sucht eine Datei und öffnet sie im `$EDITOR`; `sd [filter]` wechselt in den ausgewählten Ordner.
+- **Eingabe:** Tab-Vervollständigung über readline und Ctrl+C.
+
+## Installation
+
+Zum Bauen brauchst du `clang++` mit C++23, `make` und readline 8.0 oder neuer. Für `history`, `sf` und `sd` brauchst du außerdem `fzf`.
+
+| System | Pakete |
+|---|---|
+| Arch Linux | `sudo pacman -S clang make readline fzf` |
+| Debian / Ubuntu | `sudo apt install clang make libreadline-dev fzf` |
+| macOS (Apple Silicon) | `xcode-select --install` und `brew install readline fzf` |
+
+Auf macOS verwendet das Makefile readline aus Homebrew unter `/opt/homebrew`.
+
+```sh
+git clone https://github.com/Mirac61/mysh
+cd mysh
+make
+./shell
+```
+
+## Benutzung
+
+```sh
+cd ~/Projekte
+ls -la
+
+export NAME=mysh
+echo "Hallo $NAME"
+
+ls | grep .cpp
+make && ./shell
+echo "fertig" > output.txt
+
+history       # fzf öffnen und einen Befehl erneut ausführen
+!42           # History-Eintrag 42 ausführen
+sf main       # Datei suchen und im $EDITOR öffnen
+sd Proj       # Ordner suchen und dorthin wechseln
+```
+
+## Konfiguration
+
+Mit einer Beispielkonfiguration starten:
+
+```sh
+cp examples/example.myshrc ~/.myshrc
+```
+
+Die Beispielkonfiguration nutzt `neofetch` für die Startanzeige; dafür muss es separat installiert sein.
+
+| Option | Werte | Wirkung |
+|---|---:|---|
+| `prompt_folder`, `prompt_branch`, `prompt_time` | 0–255 | Farben der Prompt-Segmente |
+| `prompt_git_clean`, `prompt_git_dirty` | 0–255 | Farbe für sauberen bzw. geänderten Git-Status |
+| `startup_info` | 0–4 | Kein Logo, sofort, Fade-in, Typewriter oder neofetch |
+| `startup_animation` | 0–4 | Keine Animation, Sterne, Boot-Sequenz, Glitch oder Regen |
+| `accent_color` | 0–255 | Akzentfarbe der Startanimationen |
+| `accent_color_term` | 0–7 | Terminal-Akzentfarbe für neofetch |
+| `alias` | `name="befehl"` | Alias anlegen; wird in `~/.myshrc` gespeichert |
+
+Alle Prompt-Farben verwenden die 256-Farben-Palette des Terminals.
 
 ## Performance
 
-Startup-Zeit, gemessen mit [hyperfine](https://github.com/sharkdp/hyperfine)
-auf Arch Linux (x86_64), 2000+ Läufe pro Shell:
+Auf Arch Linux (x86_64) habe ich die Startzeit mit hyperfine über 2.000 Läufe gemessen:
 
-| Shell | Startup |
-|:---|---:|
-| dash | 0.53 ms |
-| bash | 0.85 ms |
-| zsh | 0.92 ms |
-| **mysh** | **1.5 ms** |
+| Shell | Startzeit |
+|---|---:|
+| dash | 0,53 ms |
+| bash | 0,85 ms |
+| zsh | 0,92 ms |
+| **mysh** | **1,5 ms** |
 
-Mit aktivem Git-Prompt innerhalb eines Repositories liegt mysh bei 4.0 ms.
-Die Differenz ist der `git status`-Subprozess für die Clean/Dirty-Anzeige —
-gemessen mit `strace -c` entfielen darauf rund zwei Drittel der gesamten
-Syscall-Zeit. Ausserhalb eines interaktiven Terminals wird das
-Prompt-Rendering deshalb komplett übersprungen.
+Mit Git-Prompt im Repository waren es 4,0 ms; den größten Teil davon braucht `git status`. Ohne interaktives Terminal zeigt mysh keinen Prompt. Bash und zsh laufen im nicht-interaktiven Vergleich ebenfalls ohne Git-Status.
 
-Zur Einordnung: bash und zsh lesen bei nicht-interaktivem stdin ihre
-rc-Dateien nicht ein und zeigen in diesem Vergleich keinen Git-Status.
+<details>
+<summary>Messung und Speicherprüfung</summary>
 
-Reproduzieren:
-
-```bash
+```sh
 echo exit > exit.txt
 hyperfine -N --warmup 20 --input exit.txt ./shell /bin/dash /bin/bash /bin/zsh
 ```
 
-Das `-N` ist wichtig — ohne wird jeder Lauf durch `/bin/sh` gestartet und
-man misst überwiegend dessen Overhead.
+`-N` startet keine zusätzliche Shell für den Vergleich; so misst hyperfine direkt die Programme.
 
-### Speicher
+In einem Valgrind-Lauf mit Pipes, Umleitungen, Aliases und fehlschlagenden Befehlen gab es keine verlorenen Speicherblöcke:
 
-Geprüft mit Valgrind (Memcheck) über einen Durchlauf mit Pipes,
-Redirections, Aliases und fehlschlagenden Kommandos:
-
-```
-ERROR SUMMARY: 0 errors from 0 contexts
-definitely lost: 0 bytes in 0 blocks
-indirectly lost: 0 bytes in 0 blocks
-  possibly lost: 0 bytes in 0 blocks
-```
-
-Die verbleibenden "still reachable"-Blöcke stammen aus readline, das seine
-internen Puffer beim Beenden nicht freigibt.
-
-```bash
+```sh
 valgrind --leak-check=full --track-origins=yes ./shell < cmds.txt
 ```
 
----
-
-## Voraussetzungen
-
-- C++17 oder neuer
-- readline ≥ 8.0
-- make
-- fzf (für `sf` und `sd`)
-
----
-
-## Installation
-
-**Arch Linux**
-```bash
-sudo pacman -S readline fzf
-git clone https://github.com/Mirac61/mysh
-cd mysh && make && ./shell
+```text
+ERROR SUMMARY: 0 errors from 0 contexts
+definitely lost: 0 bytes in 0 blocks
+indirectly lost: 0 bytes in 0 blocks
+possibly lost: 0 bytes in 0 blocks
 ```
 
-**Linux (Debian/Ubuntu)**
-```bash
-sudo apt install libreadline-dev fzf
-git clone https://github.com/Mirac61/mysh
-cd mysh && make && ./shell
-```
+Die noch erreichbaren Blöcke stammen aus readline.
 
-**macOS**
-```bash
-brew install readline fzf
-git clone https://github.com/Mirac61/mysh
-cd mysh && make && ./shell
-```
-
----
-
-## Konfiguration
-
-```bash
-cp examples/example.myshrc ~/.myshrc
-```
-
-<details>
-<summary>Alle Optionen</summary>
-<br>
-
-| Option | Werte | Beschreibung |
-|--------|-------|--------------|
-| `prompt_folder` | 0–255 | Farbe des Ordnernamens |
-| `prompt_time` | 0–255 | Farbe der Uhrzeit |
-| `prompt_git_clean` | 0–255 | Farbe bei sauberem Repo |
-| `prompt_git_dirty` | 0–255 | Farbe bei uncommitted Änderungen |
-| `startup` | 0–3 | 0 = kein Logo, 1 = sofort, 2 = typewriter, 3 = fade-in |
-| `alias` | `name="befehl"` | Eigene Shortcuts |
-
-Alle 256 Farben anzeigen:
-```bash
-for i in {0..255}; do echo -e "\033[48;5;${i}m $i \033[0m"; done
-```
 </details>
-
----
 
 ## Tests
 
-```bash
-./test.sh
+```sh
+make
+(cd tests && ./test.sh)
 ```
 
----
+## Entwicklung
 
-<details>
-<summary>Benutzung</summary>
-<br>
+Wenn du den Code lesen willst: `src/main.cpp` baut den Prompt und führt die Hauptschleife aus, `src/parse.cpp` zerlegt Eingaben, `src/execute.cpp` startet Prozesse und verbindet Pipes, `src/history.cpp` liest und speichert die History. Tests liegen in `tests/`; eine Beispielkonfiguration liegt unter `examples/example.myshrc`.
 
-```bash
-# Navigation
-cd ~/Projekte
-ls -la
+Die Startanimationen habe ich mit Unterstützung von Claude (Anthropic) entwickelt.
 
-# Fuzzy Search
-sf main       # Datei suchen → in $EDITOR öffnen
-sd Proj       # Ordner suchen → direkt navigieren
+## Lizenz
 
-# Pipes und Umleitung
-ls | grep .cpp
-ls > output.txt
-
-# Bedingte Ausführung
-make && ./shell
-cd /nicht/vorhanden || echo "Verzeichnis nicht gefunden"
-
-# History
-history        # alten Befehl in fzf auswählen und ausführen
-!42            # Eintrag 42 aus der History ausführen
-
-# Aliases und Variablen
-alias ll="ls -la"
-export NAME=Mirac
-echo $NAME
-```
-</details>
-
----
-
-<details>
-<summary>Projektstruktur</summary>
-<br>
-
-```
-mysh/
-├── include/
-│   └── shell.hpp       # Deklarationen, Farb- und Konstanten-Definitionen
-├── src/
-│   ├── main.cpp        # Hauptschleife, Prompt-Aufbau
-│   ├── builtins.cpp    # Built-in Befehle (cd, export, alias, sf, sd, ...)
-│   ├── history.cpp     # History laden, speichern und auswählen
-│   ├── parse.cpp       # Input-Parsing, Pipes, Redirect, Quote-Handling
-│   ├── execute.cpp     # Prozessausführung, Pipes, I/O Umleitung
-│   ├── process.cpp     # Job-Verwaltung, Hintergrundprozesse
-│   ├── config.cpp      # ~/.myshrc laden und speichern
-│   ├── git.cpp         # Git-Erkennung für Prompt
-│   ├── ls.cpp          # eigenes ls mit Dateityp-Färbung
-│   └── startup.cpp     # Startup-Animation
-├── tests/
-│   └── shell_tests.cpp
-├── examples/
-│   └── example.myshrc  # Beispiel-Konfiguration
-├── benchmark-results/
-└── Makefile
-```
-</details>
-
----
-
-<details>
-<summary>Warum?</summary>
-<br>
-Die meisten Tutorials erklären die Theorie. Ich wollte eine Shell bauen und dabei wirklich verstehen, was zwischen Enter-drücken und Output-sehen passiert — <code>fork()</code>, <code>execvp()</code>, <code>dup2()</code>, <code>pipe()</code>, alles davon.
-</details>
-
-## Startup Animationen
-Die Animationen wurden mit Unterstützung von Claude (Anthropic) entwickelt.
+mysh steht unter der [MIT-Lizenz](LICENSE).
