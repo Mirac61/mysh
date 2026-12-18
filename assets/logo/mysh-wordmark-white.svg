@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 300" width="800" height="300" role="img" aria-label="mysh">
+  <rect x="390" y="90" width="20" height="150" fill="#c2452c"/>
+  <text x="366" y="240" text-anchor="end" font-family="Poppins, Montserrat, Inter, 'Helvetica Neue', Arial, sans-serif" font-size="200" font-weight="800" letter-spacing="-6" fill="#ffffff">my</text>
+  <text x="434" y="240" font-family="Poppins, Montserrat, Inter, 'Helvetica Neue', Arial, sans-serif" font-size="200" font-weight="800" letter-spacing="-6" fill="#ffffff">sh</text>
+</svg>
