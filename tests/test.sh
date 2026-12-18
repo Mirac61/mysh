@@ -7,7 +7,7 @@ run_test() {
     local name="$1"
     local cmd="$2"
     local expected="$3"
-    local result=$(printf "%s\nexit\n" "$cmd" | $SHELL_BIN 2>/dev/null | grep -v "❯\|███\|████\|██╔\|██║\|╚═\|╗\|║\|╝\|╔\|master\|mysh\|Bye\|^$\|  " | tail -1)
+    local result=$(printf "%s\nexit\n" "$cmd" | $SHELL_BIN 2>/dev/null | grep -v "Bye!" | tail -1)
     if [ "$result" = "$expected" ]; then
         echo "✓ $name"
         PASS=$((PASS + 1))
@@ -65,3 +65,4 @@ fi
 echo ""
 echo "Ergebnis: $PASS bestanden, $FAIL fehlgeschlagen"
 rm -f /tmp/mysh_test.txt
+exit "$FAIL"
